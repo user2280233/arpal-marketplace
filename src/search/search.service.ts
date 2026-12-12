@@ -18,7 +18,7 @@ export class SearchService {
     }
     const ratings = await this.prisma.review.groupBy({ by: ['providerId'], _avg: { rating: true }, _count: { _all: true } });
     const ratingMap = new Map(ratings.map(r => [r.providerId, { avg: r._avg.rating || 0, count: r._count._all }]));
-    const results = [];
+    const results: any[] = [];
     for (const eq of equipments) {
       if (q.maxDiameterMm && (eq.maxDiameterMm || 0) < q.maxDiameterMm) continue;
       const matchingServices = eq.services.filter(s => !q.serviceType || s.serviceName === q.serviceType);
