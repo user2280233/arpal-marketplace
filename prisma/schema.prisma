@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  CUSTOMER
+  EXECUTOR
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  NEGOTIATION
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TariffModel {
+  PER_TRIP
+  PER_HOUR
+  PER_M3
+  PER_TRIP_PLUS_HOUR
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+}
+
+enum NegotiationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COUNTERED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  fullName      String   @map("full_name")
+  role          Role     @default(CUSTOMER)
+  phone         String?
+  city          String?
+  companyName   String?  @map("company_name")
+  description   String?
+  verified      Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  equipment         Equipment[]
+  services          Service[]
+  areas             ServiceArea[]
+  availability      Availability[]
+  ordersAsCustomer  Order[]       @relation("OrderCustomer")
+  ordersAsProvider  Order[]       @relation("OrderProvider")
+  negotiations      Negotiation[]
+  reviewsGiven      Review[]      @relation("ReviewCustomer")
+  reviewsReceived   Review[]      @relation("ReviewProvider")
+
+  @@map("users")
+}
+
+model Equipment {
+  id                String   @id @default(uuid())
+  providerId        String   @map("provider_id")
+  modelKey          String?  @map("model_key")
+  title             String
+  brand             String?
+  model             String?
+  maxDiameterMm     Int?     @map("max_diameter_mm")
+  maxDiameterHardMm Int?     @map("max_diameter_hard_mm")
+  driveType         String?  @map("drive_type")
+  capacityM3h       Float?   @map("capacity_m3h")
+  powerHp           Float?   @map("power_hp")
+  weightKg          Float?   @map("weight_kg")
+  options           String[] @default([])
+  description       String?
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  provider User      @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  services Service[]
+  orders   Order[]
+
+  @@map("equipment")
+}
+
+model Service {
+  id             String      @id @default(uuid())
+  providerId     String      @map("provider_id")
+  equipmentId    String?     @map("equipment_id")
+  serviceName    String      @map("service_name")
+  priceFrom      Decimal     @map("price_from") @db.Decimal(12,2) @default(0)
+  pricingUnit    String      @map("pricing_unit") @default("за виїзд")
+  tariffModel    TariffModel @map("tariff_model") @default(PER_TRIP)
+  currency       String      @default("UAH")
+  minOrderAmount Decimal?    @map("min_order_amount") @db.Decimal(12,2)
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  provider  User       @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  equipment Equipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@map("services")
+}
+
+model ServiceArea {
+  id         String  @id @default(uuid())
+  providerId String  @map("provider_id")
+  city       String
+  region     String?
+  radiusKm   Int     @default(20) @map("radius_km")
+  lat        Float?
+  lng        Float?
+
+  provider User @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("service_areas")
+}
+
+model Availability {
+  id         String   @id @default(uuid())
+  providerId String   @map("provider_id")
+  date       DateTime @db.Date
+  isBlocked  Boolean  @default(true) @map("is_blocked")
+  note       String?
+  orderId    String?  @map("order_id")
+
+  provider User   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  order    Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@unique([providerId, date])
+  @@map("availability")
+}
+
+model Order {
+  id                String        @id @default(uuid())
+  customerId        String        @map("customer_id")
+  providerId        String?       @map("provider_id")
+  equipmentId       String?       @map("equipment_id")
+  customerName      String        @map("customer_name")
+  phone             String
+  city              String
+  serviceType       String        @map("service_type")
+  volumeM3          Float?        @map("volume_m3")
+  branchDiameterMm  Int?          @map("branch_diameter_mm")
+  durationHours     Float?        @map("duration_hours")
+  preferredDate     DateTime?     @map("preferred_date") @db.Date
+  details           String?
+  agreedPrice       Decimal?      @map("agreed_price") @db.Decimal(12,2)
+  paymentStatus     PaymentStatus @default(UNPAID) @map("payment_status")
+  status            OrderStatus   @default(PENDING)
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  customer     User           @relation("OrderCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  provider     User?          @relation("OrderProvider", fields: [providerId], references: [id], onDelete: SetNull)
+  equipment    Equipment?     @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  negotiations Negotiation[]
+  review       Review?
+  availability Availability[]
+
+  @@map("orders")
+}
+
+model Negotiation {
+  id            String            @id @default(uuid())
+  orderId       String            @map("order_id")
+  providerId    String            @map("provider_id")
+  proposedBy    Role              @map("proposed_by")
+  proposedPrice Decimal           @map("proposed_price") @db.Decimal(12,2)
+  proposedDate  DateTime?         @map("proposed_date") @db.Date
+  message       String?
+  status        NegotiationStatus @default(PENDING)
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  order    Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider User  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("negotiations")
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  orderId    String   @unique @map("order_id")
+  customerId String   @map("customer_id")
+  providerId String   @map("provider_id")
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  order    Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer User  @relation("ReviewCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  provider User  @relation("ReviewProvider", fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
