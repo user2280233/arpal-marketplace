@@ -315,7 +315,7 @@ async function loadOverview() {
     });
     const top = $('topRegions');
     if (a.byRegion.length) {
-      top.innerHTML = a.byRegion.map(r => `<div style="display:flex;justify-content:space-between"><span>${esc(r.city)}</span><b style="color:var(--green)">${r.count}</b></div>`).join('');
+      top.innerHTML = a.byRegion.map(r => `<div style="display:flex;justify-content:space-between"><span>${esc(r.city)}</span><b style="color:var(--red-light)">${r.count}</b></div>`).join('');
     } else top.innerHTML = '<small style="color:var(--muted)">Даних ще немає</small>';
   } catch (e) { console.error(e); }
 }
@@ -368,11 +368,11 @@ function renderOrderRow(o) {
       <div class="order-row-main">
         <h4>${esc(o.serviceType)} · ${esc(o.city)}${o.volumeM3 ? ' · '+o.volumeM3+' м³' : ''}</h4>
         <small>${o.customer ? 'Замовник: '+esc(o.customer.fullName)+' · ' : ''}${o.provider ? 'Виконавець: '+esc(o.provider.fullName)+' · ' : ''}Бажана дата: ${o.preferredDate ? new Date(o.preferredDate).toLocaleDateString('uk-UA') : '—'}</small>
-        ${o.agreedPrice ? `<small>Узгоджена ціна: <b style="color:var(--green)">${Number(o.agreedPrice)} ₴</b> · Оплата: ${PAY_LABEL[o.paymentStatus]}</small>` : ''}
-        ${o.details ? `<small style="color:#7f8e82">${esc(o.details)}</small>` : ''}
+        ${o.agreedPrice ? `<small>Узгоджена ціна: <b style="color:var(--red-light)">${Number(o.agreedPrice)} ₴</b> · Оплата: ${PAY_LABEL[o.paymentStatus]}</small>` : ''}
+        ${o.details ? `<small style="color:#a8a8a8">${esc(o.details)}</small>` : ''}
         <span class="badge ${o.status.toLowerCase()}">${STATUS_LABEL[o.status]}</span>
       </div>
-      <div class="order-actions">${act.join('') || '<small style="color:#7f8e82">—</small>'}</div>
+      <div class="order-actions">${act.join('') || '<small style="color:#a8a8a8">—</small>'}</div>
     </div>`;
 }
 
@@ -423,10 +423,10 @@ async function openNegotiationModal(orderId) {
     ${(order.negotiations||[]).map(n => `
       <div class="neg-item">
         <b>${n.proposedBy === 'EXECUTOR' ? 'Виконавець' : 'Замовник'}</b> · ${Number(n.proposedPrice)} ₴${n.proposedDate ? ' · '+new Date(n.proposedDate).toLocaleDateString('uk-UA') : ''}
-        ${n.message ? '<br><span style="color:#8f9e92">'+esc(n.message)+'</span>' : ''}
-        <div style="margin-top:4px;font-size:9px;color:#7f8e82">Статус: ${n.status}</div>
+        ${n.message ? '<br><span style="color:#bdbdbd">'+esc(n.message)+'</span>' : ''}
+        <div style="margin-top:4px;font-size:12px;color:#a8a8a8">Статус: ${n.status}</div>
       </div>
-    `).join('') || '<div class="neg-item" style="color:#7f8e82">Ще немає пропозицій</div>'}
+    `).join('') || '<div class="neg-item" style="color:#a8a8a8">Ще немає пропозицій</div>'}
   `;
 
   if (pendingForMe) {
@@ -442,7 +442,7 @@ async function openNegotiationModal(orderId) {
     const label = isExec ? 'Ваша пропозиція / контрпропозиція' : 'Зустрічна пропозиція';
     html += `
       <div class="neg-form">
-        <div style="font-size:9px;color:#8f9e92;letter-spacing:1px;margin-top:8px">${label.toUpperCase()}</div>
+        <div style="font-size:12px;color:#bdbdbd;letter-spacing:1px;margin-top:8px">${label.toUpperCase()}</div>
         <input type="number" id="negPrice" placeholder="Ціна, ₴" value="${pendingForMe ? Number(pendingForMe.proposedPrice) : ''}">
         <input type="date" id="negDate" value="${order.preferredDate ? order.preferredDate.slice(0,10) : ''}">
         <textarea id="negMsg" rows="2" placeholder="Коментар (необов'язково)"></textarea>
